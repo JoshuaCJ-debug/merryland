@@ -1,6 +1,6 @@
 # School Management System
 
-This project uses a containerized Node.js environment for the frontend development.
+This project uses a containerized Node.js environment for the frontend development, a containerized oracle database, and flask for backend.
 
 ## Prerequisites for my MacOS/linux (adappt this for your windows machine)
 
