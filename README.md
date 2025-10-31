@@ -1,87 +1,72 @@
 # School Management System
 
-System analysis and design implementation for our group classwork.
+This project uses a containerized Node.js environment for the frontend development.
 
-## Contributors
-- Agaba Joshua
-- Cash Frank
-- Sam Gatabaazi
+## Prerequisites
 
-## Development Setup
+- Docker
+- Python 3.8+ (for backend)
 
-### Prerequisites
-- Python 3.8+
-- MySQL 8.0+
-- pip (Python package manager)
+## Setup
 
-### Installation
+### Frontend Development (using Docker for Node.js)
 
-1. Clone the repository:
+1. **Install Dependencies**:
    ```bash
-   git clone <repository-url>
-   cd system_analysis
+   ./node-docker.sh npm install
    ```
 
-2. Create and activate a virtual environment:
+2. **Run Development Server**:
    ```bash
+   ./node-docker.sh npm run dev
+   ```
+   The frontend will be available at http://localhost:5173
+
+3. **Other npm Commands**:
+   ```bash
+   # Run tests
+   ./node-docker.sh npm test
+   
+   # Build for production
+   ./node-docker.sh npm run build
+   
+   # Run any npm command
+   ./node-docker.sh npx some-package
+   ```
+
+### Backend Development
+
+1. **Set up Python Virtual Environment**:
+   ```bash
+   cd backend
    python -m venv venv
    source venv/bin/activate  # On Windows: venv\Scripts\activate
-   ```
-
-3. Install dependencies:
-   ```bash
    pip install -r requirements.txt
    ```
 
-4. Set up environment variables:
-   - Copy `.env.example` to `.env` and update the values:
-     ```bash
-     cp .env.example .env
-     ```
-   - For testing, also create a `.env.test` file with test configurations
-
-## Testing
-
-### Setting Up Test Database
-
-1. Make sure you have MySQL server running
-
-2. Run the test database setup script:
+2. **Run the Backend**:
    ```bash
-   python scripts/setup_test_db.py
+   python run.py
    ```
-   This will create a test database and user with appropriate permissions.
+   The API will be available at http://localhost:5000/api/v1
 
-### Running Tests
+## Project Structure
 
-1. Run all tests:
+- `/frontend` - Frontend React application
+- `/backend` - Python Flask backend
+- `node-docker.sh` - Helper script to run Node.js commands in Docker
+
+## Development Workflow
+
+1. Start the backend server in one terminal:
    ```bash
-   pytest
+   cd backend
+   python run.py
    ```
 
-2. Run tests with coverage report:
+2. In another terminal, start the frontend development server:
    ```bash
-   pytest --cov=app tests/
+   ./node-docker.sh npm run dev
    ```
 
-3. Run a specific test file:
-   ```bash
-   pytest tests/unit/test_authorization.py -v
-   ```
-
-### Test Database Management
-
-- The test database is automatically reset before each test run
-- Test database name: `test_school_system` (configurable in `.env.test`)
-- Test database user: `test_user` (configurable in `.env.test`)
-
-## Development Guidelines
-
-- Follow PEP 8 style guide
-- Write tests for new features
-- Use meaningful commit messages
-- Create feature branches for new work
-
-## License
-
-[Your License Here]
+3. Access the application at http://localhost:5173
