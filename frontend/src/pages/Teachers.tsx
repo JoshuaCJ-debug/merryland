@@ -24,7 +24,7 @@ export default function Teachers() {
   function load() {
     setLoading(true);
     api
-      .get("/teachers")
+      .get("teachers")  // No leading slash for consistency
       .then((res) => {
         const d = res.data.data ?? res.data;
         setTeachers(d);
@@ -36,7 +36,7 @@ export default function Teachers() {
   function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     api
-      .post("/teachers", form)
+      .post("teachers", form)  // No leading slash for consistency
       .then(() => {
         setForm({ first_name: "", last_name: "", email: "", phone: "" });
         load();
@@ -47,7 +47,7 @@ export default function Teachers() {
   function handleDelete(id: number) {
     if (!confirm("Delete teacher?")) return;
     api
-      .delete(`/teachers/${id}`)
+      .delete(`teachers/${id}`)  // No leading slash for consistency
       .then(() => load())
       .catch((err) => setError(err?.response?.data?.message || "Delete failed"));
   }

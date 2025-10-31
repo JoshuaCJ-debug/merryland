@@ -2,6 +2,7 @@
 Authentication API endpoints
 """
 from flask import request, current_app
+from datetime import datetime
 from flask_restx import Resource, Namespace, fields
 from flask_jwt_extended import (
     create_access_token, create_refresh_token, 
@@ -115,17 +116,23 @@ class Register(Resource):
             return {'status': 'error', 'message': 'Email already registered', 'code': 'email_exists'}, 409
         
         try:
-            # Create new user
-            user_data = {
-                'first_name': data['first_name'],
-                'last_name': data['last_name'],
-                'email': data['email'],
-                'password': hash_password(data['password']),
-                'role': data.get('role', 'user'),
-                'is_active': True  # Or set based on your requirements
-            }
+            # Generate username from email (everything before @)
+            username = data.get('username') or data['email'].split('@')[0].lower()
             
-            user = User(**user_data)
+            # Create new user instance
+            user = User(
+                first_name=data['first_name'],
+                last_name=data['last_name'],
+                username=username,
+                email=data['email'],
+                role=data.get('role', 'user'),
+                is_active=True,
+                created_at=datetime.utcnow(),
+                updated_at=datetime.utcnow()
+            )
+            
+            # Set password using the User model's password setter which handles hashing
+            user.password = data['password']
             user.save()
             
             # Generate tokens
