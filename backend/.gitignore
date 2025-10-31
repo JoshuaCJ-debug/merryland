@@ -28,7 +28,8 @@ ENV/
 
 # Environment variables
 .env
-
+#wind
+.windsurf/
 # IDE
 .idea/
 .vscode/
