@@ -39,7 +39,10 @@ api = Api(
     description='REST API for School Management System',
     doc='/docs',  # Default value, will be updated in create_app
     authorizations=authorizations,
-    security='Bearer Auth'
+    security='Bearer Auth',
+    # Configure URL handling
+    url_scheme='',  # Prevent Flask-RESTX from adding trailing slashes
+    catch_all_404s=True  # Handle 404s consistently
 )
 
 def update_swagger_ui_config(app):
@@ -55,45 +58,49 @@ def update_swagger_ui_config(app):
                     api.namespaces.remove(ns)
                     break
 
+# No need for trailing slash handling - Flask-RESTX handles this internally
+# All routes are defined without trailing slashes for consistency
+
 # Add namespaces
 api.add_namespace(auth_ns, path='/auth')
 api.add_namespace(users_ns, path='/users')
 api.add_namespace(students_ns, path='/students')
 api.add_namespace(teachers_ns, path='/teachers')
 api.add_namespace(classes_ns, path='/classes')
-api.add_namespace(health_ns, path='/health')
 api.add_namespace(subjects_ns, path='/subjects')
 api.add_namespace(exams_ns, path='/exams')
 api.add_namespace(attendance_ns, path='/attendance')
 api.add_namespace(teacher_subjects_ns, path='/teacher-subjects')
+api.add_namespace(health_ns, path='/health')
 
-# Error handlers
-def bad_request(error):
-    """Handle 400 errors"""
-    return {'status': 'error', 'message': 'Bad request', 'code': 'bad_request'}, 400
+# Error handlers - commented out to avoid Flask-RESTX Python 3.13 compatibility issue
+# These are handled by Flask's native error handlers in app/__init__.py
+# def bad_request(error):
+#     """Handle 400 errors"""
+#     return {'status': 'error', 'message': 'Bad request', 'code': 'bad_request'}, 400
 
-def unauthorized(error):
-    """Handle 401 errors"""
-    return {'status': 'error', 'message': 'Unauthorized', 'code': 'unauthorized'}, 401
+# def unauthorized(error):
+#     """Handle 401 errors"""
+#     return {'status': 'error', 'message': 'Unauthorized', 'code': 'unauthorized'}, 401
 
-def forbidden(error):
-    """Handle 403 errors"""
-    return {'status': 'error', 'message': 'Forbidden', 'code': 'forbidden'}, 403
+# def forbidden(error):
+#     """Handle 403 errors"""
+#     return {'status': 'error', 'message': 'Forbidden', 'code': 'forbidden'}, 403
 
-def not_found(error):
-    """Handle 404 errors"""
-    return {'status': 'error', 'message': 'Not found', 'code': 'not_found'}, 404
+# def not_found(error):
+#     """Handle 404 errors"""
+#     return {'status': 'error', 'message': 'Not found', 'code': 'not_found'}, 404
 
-def internal_error(error):
-    """Handle 500 errors"""
-    return {'status': 'error', 'message': 'Internal server error', 'code': 'internal_error'}, 500
+# def internal_error(error):
+#     """Handle 500 errors"""
+#     return {'status': 'error', 'message': 'Internal server error', 'code': 'internal_error'}, 500
 
-# Register error handlers
-api.error_handlers[400] = bad_request
-api.error_handlers[401] = unauthorized
-api.error_handlers[403] = forbidden
-api.error_handlers[404] = not_found
-api.error_handlers[500] = internal_error
+# Register error handlers - commented out due to Flask-RESTX bug with Python 3.13
+# api.error_handlers[400] = bad_request
+# api.error_handlers[401] = unauthorized
+# api.error_handlers[403] = forbidden
+# api.error_handlers[404] = not_found
+# api.error_handlers[500] = internal_error
 
 # JWT configuration
 def init_jwt(jwt):

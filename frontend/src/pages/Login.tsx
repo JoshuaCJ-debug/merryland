@@ -13,16 +13,22 @@ export default function Login() {
     e.preventDefault();
     setError(null);
     try {
+      console.log("Attempting login with:", { email });
       const res = await api.post("/auth/login", {
         email,
         password
       });
+      console.log("Login response:", res.data);
       const data = res.data;
       // expecting access_token and user as in docs
       saveAuth(data.access_token, data.user);
       navigate("/");
     } catch (err: any) {
-      setError(err?.response?.data?.message || "Login failed");
+      console.error("Login error:", err);
+      console.error("Error response:", err?.response);
+      console.error("Error data:", err?.response?.data);
+      console.error("Error status:", err?.response?.status);
+      setError(err?.response?.data?.message || err?.message || "Login failed");
     }
   }
 
@@ -51,8 +57,13 @@ export default function Login() {
         <button type="submit">Sign in</button>
       </form>
       {error && <div className="error">{error}</div>}
-      <div style={{ marginTop: 12 }}>
-        <small>Use your API credentials to login.</small>
+      <div style={{ marginTop: 20, textAlign: "center" }}>
+        <small>
+          Don't have an account?{" "}
+          <a href="/register" style={{ color: "#007bff", textDecoration: "none" }}>
+            Sign up here
+          </a>
+        </small>
       </div>
     </div>
   );

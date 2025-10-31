@@ -14,6 +14,8 @@ class User(BaseModel):
         self.user_id = kwargs.get('user_id')
         self.username = kwargs.get('username')
         self.email = kwargs.get('email')
+        self.first_name = kwargs.get('first_name')
+        self.last_name = kwargs.get('last_name')
         self.password_hash = kwargs.get('password_hash')
         self.role = kwargs.get('role')  # admin, teacher, student, parent
         self.related_id = kwargs.get('related_id')  # ID from teachers, students, or parents table

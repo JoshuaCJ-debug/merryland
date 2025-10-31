@@ -1,5 +1,5 @@
 import os
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 from flask_cors import CORS
 from flask_redis import FlaskRedis
 from flask_jwt_extended import JWTManager
@@ -13,21 +13,45 @@ def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
     
+    # Disable strict slashes to prevent redirects
+    app.url_map.strict_slashes = False
+    
     # Initialize Redis
     redis_client.init_app(app)
     
-    # Configure CORS
-    CORS(
+    # Configure CORS with settings from config
+    cors = CORS(
         app,
         resources={
-            r"/api/*": {
+            r"/api/v1/*": {
                 "origins": app.config['CORS_ORIGINS'],
                 "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
                 "allow_headers": ["Content-Type", "Authorization"],
-                "supports_credentials": True
+                "expose_headers": ["Content-Type", "Authorization"],
+                "supports_credentials": True,
+                "max_age": 3600  # Cache preflight for 1 hour
             }
-        }
+        },
+        supports_credentials=True,
+        automatic_options=True  # Let Flask handle OPTIONS requests
     )
+    
+    # Add CORS headers to all responses
+    @app.after_request
+    def add_cors_headers(response):
+        # Only add CORS headers if they're not already set
+        if 'Access-Control-Allow-Origin' not in response.headers:
+            response.headers.add('Access-Control-Allow-Origin', 
+                              request.headers.get('Origin', ''))
+        if 'Access-Control-Allow-Credentials' not in response.headers:
+            response.headers.add('Access-Control-Allow-Credentials', 'true')
+        if 'Access-Control-Allow-Headers' not in response.headers:
+            response.headers.add('Access-Control-Allow-Headers', 
+                              'Content-Type,Authorization')
+        if 'Access-Control-Allow-Methods' not in response.headers:
+            response.headers.add('Access-Control-Allow-Methods', 
+                              'GET,PUT,POST,DELETE,OPTIONS')
+        return response
     
     # Import and register API v1 blueprint
     from .api.v1 import api_bp, update_swagger_ui_config
@@ -66,17 +90,18 @@ def create_app():
     # Initialize database connection pool
     from database import get_db_pool
     
-    # Test database connection
-    try:
-        db_pool = get_db_pool()
-        conn = db_pool.get_connection()
-        if conn.is_connected():
-            app.logger.info("Successfully connected to the database")
-    except Exception as e:
-        app.logger.error(f"Error connecting to database: {e}")
-    finally:
-        if 'conn' in locals() and conn.is_connected():
-            conn.close()
+    # Test database connection within app context
+    with app.app_context():
+        try:
+            db_pool = get_db_pool()
+            conn = db_pool.get_connection()
+            if conn.is_connected():
+                app.logger.info("Successfully connected to the database")
+        except Exception as e:
+            app.logger.error(f"Error connecting to database: {e}")
+        finally:
+            if 'conn' in locals() and conn.is_connected():
+                conn.close()
     
     # Health check endpoint
     @app.route('/health')

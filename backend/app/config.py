@@ -136,29 +136,84 @@ class Config:
         
         # Configure logging
         import logging
-        from logging.handlers import RotatingFileHandler
+        from logging.handlers import RotatingFileHandler, QueueHandler, QueueListener
+        import queue
         import os
+        from datetime import datetime
         
         # Create logs directory if it doesn't exist
         if not os.path.exists('logs'):
             os.mkdir('logs')
-            
-        # Configure file handler
+        
+        # Formatter for all log messages
+        formatter = logging.Formatter(
+            '%(asctime)s %(levelname)s: %(message)s [in %(pathname)s:%(lineno)d]'
+        )
+        
+        # File handler for persistent logs
         file_handler = RotatingFileHandler(
             'logs/school_app.log',
-            maxBytes=10240,
-            backupCount=10
+            maxBytes=10240 * 10,  # 10MB per file
+            backupCount=10,
+            encoding='utf-8'
         )
-        file_handler.setFormatter(logging.Formatter(
-            '%(asctime)s %(levelname)s: %(message)s '
-            '[in %(pathname)s:%(lineno)d]'
-        ))
+        file_handler.setFormatter(formatter)
         file_handler.setLevel(logging.INFO)
         
-        # Add handlers to app logger
-        app.logger.addHandler(file_handler)
-        app.logger.setLevel(logging.INFO)
+        # Console handler for development
+        console = logging.StreamHandler()
+        console.setFormatter(logging.Formatter(
+            '[%(asctime)s] %(levelname)s in %(module)s: %(message)s',
+            datefmt='%H:%M:%S'
+        ))
+        console.setLevel(logging.INFO)
+        
+        # Create a queue for non-blocking logging
+        log_queue = queue.Queue()
+        queue_handler = QueueHandler(log_queue)
+        
+        # Set up queue listener with both handlers
+        handlers = [file_handler, console]
+        queue_listener = QueueListener(log_queue, *handlers, respect_handler_level=True)
+        
+        # Get the root logger and configure it
+        root_logger = logging.getLogger()
+        root_logger.setLevel(logging.INFO)
+        
+        # Remove any existing handlers
+        for h in root_logger.handlers[:]:
+            root_logger.removeHandler(h)
+        
+        # Add queue handler to root logger
+        root_logger.addHandler(queue_handler)
+        
+        # Start the listener in a separate thread
+        queue_listener.start()
+        
+        # Add request logging middleware
+        @app.before_request
+        def log_request_info():
+            app.logger.info(f'Request: {request.method} {request.path}')
+        
+        @app.after_request
+        def log_response(response):
+            app.logger.info(f'Response: {request.method} {request.path} -> {response.status_code} {response.content_length} bytes')
+            return response
+        
+        # Store the listener on the app for cleanup
+        app.queue_listener = queue_listener
+        
+        # Log startup
         app.logger.info('School Management System startup')
+        app.logger.info(f'Environment: {app.env}')
+        app.logger.info(f'Debug mode: {app.debug}')
+        
+        # Ensure proper cleanup on app teardown
+        @app.teardown_appcontext
+        def shutdown_listener(exception=None):
+            if hasattr(app, 'queue_listener'):
+                app.queue_listener.stop()
+                app.logger.info('Logging queue listener stopped')
 
 
 class DevelopmentConfig(Config):

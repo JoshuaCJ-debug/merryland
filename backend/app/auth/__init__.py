@@ -38,29 +38,48 @@ def revoke_token(jti):
     """Add a token to the blacklist"""
     blacklist.add(jti)
 
-def create_tokens(identity, additional_claims=None):
-    """Create access and refresh tokens for a user"""
+def create_tokens(user, additional_claims=None):
+    """Create access and refresh tokens for a user
+    
+    Args:
+        user: The User model instance
+        additional_claims: Optional dictionary of additional claims to include in the token
+        
+    Returns:
+        dict: Dictionary containing access_token, refresh_token, and user info
+    """
     if additional_claims is None:
         additional_claims = {}
     
-    # Add standard claims
+    # Create user data dictionary with only the fields we want to expose
+    user_data = {
+        'user_id': user.user_id,
+        'username': user.username,
+        'email': user.email,
+        'first_name': user.first_name,
+        'last_name': user.last_name,
+        'role': user.role,
+        'is_active': user.is_active
+    }
+    
+    # Add standard claims for the JWT token
     claims = {
-        'user_id': identity.id,
-        'email': identity.email,
-        'role': identity.role,
-        'first_name': identity.first_name,
-        'last_name': identity.last_name,
+        'user_id': user.user_id,
+        'email': user.email,
+        'role': user.role,
+        'first_name': user.first_name,
+        'last_name': user.last_name,
         **additional_claims
     }
     
-    # Create tokens
+    # Create tokens with the claims
     access_token = create_access_token(
-        identity=identity,
+        identity=user.user_id,  # Store only user_id as identity
         additional_claims=claims
     )
     
     refresh_token = create_refresh_token(
-        identity=identity,
+        identity=user.user_id,  # Store only user_id as identity
         additional_claims=claims
     )
     
@@ -69,7 +88,7 @@ def create_tokens(identity, additional_claims=None):
         'refresh_token': refresh_token,
         'token_type': 'bearer',
         'expires_in': current_app.config['JWT_ACCESS_TOKEN_EXPIRES'].total_seconds(),
-        'user': claims
+        'user': user_data  # Use the serializable user_data instead of the User object
     }
 
 __all__ = [

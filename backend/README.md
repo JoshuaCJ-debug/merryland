@@ -34,12 +34,9 @@ System analysis and design implementation for our group classwork.
    ```
 
 4. Set up environment variables:
-   - Copy `.env.example` to `.env` and update the values:
-     ```bash
-     cp .env.example .env
-     ```
-   - For testing, also create a `.env.test` file with test configurations
-
+   - a single .env file is used for both development and testing
+   - the cnfig.py loads specific values from the comprehensive env file
+   - for example, the database configuration is loaded from the .env file by the config.py and passed to files that need it.
 ## Testing
 
 ### Setting Up Test Database
@@ -84,4 +81,4 @@ System analysis and design implementation for our group classwork.
 
 ## License
 
-[Your License Here]
+[License Here]

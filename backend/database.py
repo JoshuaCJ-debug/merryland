@@ -1,5 +1,5 @@
 from typing import Any, Dict, List, Optional, Union, Tuple, Literal
-from contextlib import contextmanager
+from contextlib import contextmanager, ContextDecorator
 from mysql.connector import pooling, Error, connection
 from mysql.connector.cursor import MySQLCursor
 from flask import current_app
@@ -67,6 +67,31 @@ def get_connection(connection_type: Literal['default', 'root'] = 'default') -> c
         if conn and conn.is_connected():
             conn.close()
 
+@contextmanager
+def transaction(connection_type: Literal['default', 'root'] = 'default'):
+    """Context manager for database transactions.
+    
+    Example:
+        with transaction() as conn:
+            execute_query("INSERT INTO users (name) VALUES (%s)", ("John",), conn=conn, commit=False)
+            execute_query("UPDATE accounts SET balance = balance - 100 WHERE user_id = %s", (1,), conn=conn, commit=False)
+            # The transaction will be committed if no exceptions occur
+    """
+    conn = None
+    try:
+        pool = get_db_pool(connection_type)
+        conn = pool.get_connection()
+        conn.start_transaction()
+        yield conn
+        conn.commit()
+    except Exception as e:
+        if conn and conn.is_connected():
+            conn.rollback()
+        raise DatabaseError(f"Transaction failed: {e}")
+    finally:
+        if conn and conn.is_connected():
+            conn.close()
+
 def execute_query(
     query: str, 
     params: Optional[Union[Dict, Tuple]] = None, 
@@ -74,7 +99,9 @@ def execute_query(
     fetch: bool = True,
     lastrowid: bool = False,
     commit: bool = True,
-    connection_type: Literal['default', 'root'] = 'default'
+    connection_type: Literal['default', 'root'] = 'default',
+    conn: Optional[connection.MySQLConnection] = None,
+    transactional: bool = False
 ) -> Union[List[Dict[str, Any]], int, None]:
     """Execute a single SQL query.
     
@@ -83,18 +110,53 @@ def execute_query(
         params: Parameters for the query
         fetch: Whether to fetch results
         lastrowid: Whether to return the last inserted row ID
-        commit: Whether to commit the transaction
+        commit: Whether to commit the transaction (only applies when conn is None)
         connection_type: Type of connection ('default' or 'root')
+        conn: Existing database connection to use (for transactions)
+        transactional: If True, ensures the query is part of a transaction
         
     Returns:
         Union[List[Dict], int, None]: Query results, last inserted ID, or None
         
     Raises:
         DatabaseError: If there's an error executing the query
+        
+    Note:
+        When using transactions, pass the connection object and set commit=False
+        for all queries except the last one in the transaction.
     """
-    with get_connection(connection_type) as conn:
+    # Handle connection management
+    if conn is None:
+        if transactional:
+            raise DatabaseError("No transaction context provided for transactional query")
+        # Get a new connection if none provided
+        with get_connection(connection_type) as conn:
+            return _execute_with_connection(
+                conn, query, params, fetch, lastrowid, commit, connection_type
+            )
+    else:
+        # Use the provided connection
+        return _execute_with_connection(
+            conn, query, params, fetch, lastrowid, commit, connection_type
+        )
+
+def _execute_with_connection(
+    conn: connection.MySQLConnection,
+    query: str,
+    params: Optional[Union[Dict, Tuple]] = None,
+    fetch: bool = True,
+    lastrowid: bool = False,
+    commit: bool = True,
+    connection_type: str = 'default'
+) -> Union[List[Dict[str, Any]], int, None]:
+    """Internal function to execute a query with an existing connection."""
+    try:
         # Configure connection
-        conn.ping(reconnect=True, attempts=3, delay=5)
+        if conn.is_connected():
+            conn.ping(reconnect=True, attempts=3, delay=5)
+        else:
+            raise DatabaseError("Database connection is not active")
+            
         conn.raise_on_warnings = True
         
         # Use buffered cursor to prevent unread results
@@ -103,11 +165,11 @@ def execute_query(
                 cursor.execute(query, params or ())
                 
                 result = None
-                if fetch:
-                    result = cursor.fetchall()
-                elif lastrowid:
+                if lastrowid:
                     result = cursor.lastrowid
-                    
+                elif fetch:
+                    result = cursor.fetchall()
+                
                 if commit:
                     conn.commit()
                     
@@ -117,11 +179,15 @@ def execute_query(
                 if conn.is_connected():
                     conn.rollback()
                 raise DatabaseError(f"Database error: {e}")
+    except Error as e:
+        raise DatabaseError(f"Connection error: {e}")
 
 def execute_many(
     query: str, 
     params_list: List[Union[Dict, Tuple]],
-    connection_type: Literal['default', 'root'] = 'default'
+    connection_type: Literal['default', 'root'] = 'default',
+    conn: Optional[connection.MySQLConnection] = None,
+    commit: bool = True
 ) -> None:
     """Execute the same query with multiple parameter sets as a single transaction.
     
@@ -132,11 +198,19 @@ def execute_many(
         query: SQL query to execute
         params_list: List of parameter sets
         connection_type: Type of connection ('default' or 'root')
+        conn: Existing database connection to use (for transactions)
+        commit: Whether to commit the transaction (only applies when conn is None)
         
     Raises:
         DatabaseError: If there's an error executing any of the queries
     """
-    with get_connection(connection_type) as conn:
+    close_conn = False
+    if conn is None:
+        conn = get_connection(connection_type)
+        conn = conn.__enter__()
+        close_conn = True
+    
+    try:
         # Configure connection
         conn.ping(reconnect=True, attempts=3, delay=5)
         conn.raise_on_warnings = True
@@ -146,9 +220,13 @@ def execute_many(
             try:
                 # Execute all queries in a transaction
                 cursor.executemany(query, params_list)
-                conn.commit()
+                if commit and close_conn:
+                    conn.commit()
                 
             except Error as e:
                 if conn.is_connected():
                     conn.rollback()
                 raise DatabaseError(f"Database error in execute_many: {e}")
+    finally:
+        if close_conn and conn and conn.is_connected():
+            conn.close()
