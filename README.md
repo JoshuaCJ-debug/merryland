@@ -2,9 +2,9 @@
 
 This project uses a containerized Node.js environment for the frontend development.
 
-## Prerequisites
+## Prerequisites for my MacOS/linux (adappt this for your windows machine)
 
-- Docker
+- Docker for macos/linux
 - Python 3.8+ (for backend)
 
 ## Setup
@@ -40,7 +40,7 @@ This project uses a containerized Node.js environment for the frontend developme
    ```bash
    cd backend
    python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
+   Am using MacOS so i use source venv/bin/activate  # On Windows: venv\Scripts\activate
    pip install -r requirements.txt
    ```
 
@@ -48,7 +48,7 @@ This project uses a containerized Node.js environment for the frontend developme
    ```bash
    python run.py
    ```
-   The API will be available at http://localhost:5000/api/v1
+   The API will be available at http://localhost:5000/api/v1/specific_end_point_here
 
 ## Project Structure
 
@@ -70,3 +70,4 @@ This project uses a containerized Node.js environment for the frontend developme
    ```
 
 3. Access the application at http://localhost:5173
+4. if you aready have node setup erfectly on your achine, you can skip the docker stuff. i used docker to circumvent depoendency hell on my MacBook.
