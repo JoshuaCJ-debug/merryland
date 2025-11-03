@@ -4,6 +4,7 @@
     "useUnknownInCatchVariables": false,
     "lib": ["DOM", "ES2021"],
     "jsx": "react-jsx",
+    "jsxImportSource": "preact",
     "module": "ESNext",
     "moduleResolution": "bundler",
     "strict": true,
