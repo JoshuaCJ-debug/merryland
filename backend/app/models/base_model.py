@@ -9,7 +9,8 @@ T = TypeVar('T', bound='BaseModel')
 class BaseModel:
     """Base model class that provides common database operations"""
     
-    TABLE_NAME = ''  # To be overridden by subclasses
+    TABLE_NAME = ''  # Must be overridden by subclasses
+    PRIMARY_KEY = 'id'  # Default primary key column name
     
     @classmethod
     def _row_to_model(cls, row: Dict[str, Any]) -> 'BaseModel':
@@ -47,27 +48,36 @@ class BaseModel:
         conn: Optional[MySQLConnection] = None
     ) -> Any:
         """Execute a query with optional transaction support"""
-        if conn is not None:
-            # Use the provided connection (part of an existing transaction)
-            return execute_query(
-                query, 
-                params=params, 
-                fetch=fetch, 
-                lastrowid=lastrowid, 
-                commit=False,
-                conn=conn
-            )
-        else:
-            # Execute as a single transaction
-            with db_transaction() as conn:
+        try:
+            if conn is not None:
+                # Use the provided connection (part of an existing transaction)
                 return execute_query(
-                    query,
-                    params=params,
-                    fetch=fetch,
-                    lastrowid=lastrowid,
-                    commit=True,
+                    query, 
+                    params=params, 
+                    fetch=fetch, 
+                    lastrowid=lastrowid, 
+                    commit=False,
                     conn=conn
                 )
+            else:
+                # Execute as a single transaction
+                with db_transaction() as conn:
+                    return execute_query(
+                        query,
+                        params=params,
+                        fetch=fetch,
+                        lastrowid=lastrowid,
+                        commit=True,
+                        conn=conn
+                    )
+        except DatabaseError as e:
+            # If no result set is expected (e.g., for UPDATE/INSERT/DELETE), ignore the error
+            if 'No result set to fetch from' in str(e):
+                return None
+            raise
+        except Exception as e:
+            # Re-raise other exceptions
+            raise DatabaseError(f"Error executing query: {str(e)}")
     
     @classmethod
     def get_by_id(
@@ -85,8 +95,9 @@ class BaseModel:
             The model instance if found, None otherwise
         """
         try:
+            pk_attr = getattr(cls, 'PRIMARY_KEY', 'id')
             rows = cls._execute_in_transaction(
-                f"SELECT * FROM {cls.TABLE_NAME} WHERE id = %s",
+                f"SELECT * FROM {cls.TABLE_NAME} WHERE {pk_attr} = %s",
                 (id,),
                 fetch=True,
                 conn=conn
@@ -124,7 +135,11 @@ class BaseModel:
         Args:
             conn: Optional database connection for transaction support
         """
-        if hasattr(self, 'id') and self.id:
+        # Get the primary key attribute name (default to 'id' if not specified)
+        pk_attr = getattr(self.__class__, 'PRIMARY_KEY', 'id')
+        
+        # Check if the primary key exists and has a value
+        if hasattr(self, pk_attr) and getattr(self, pk_attr):
             self._update(conn=conn)
         else:
             self._create(conn=conn)
@@ -149,6 +164,13 @@ class BaseModel:
         if not data:
             raise DatabaseError("No data to save")
             
+        # Get the primary key attribute name
+        pk_attr = getattr(self.__class__, 'PRIMARY_KEY', 'id')
+        
+        # Remove the primary key from data if it's None or empty
+        if pk_attr in data and not data[pk_attr]:
+            del data[pk_attr]
+            
         columns = ', '.join(data.keys())
         placeholders = ', '.join(['%s'] * len(data))
         
@@ -158,12 +180,23 @@ class BaseModel:
         """
         
         try:
-            self.id = self._execute_in_transaction(
+            # Get the primary key column name
+            pk_column = getattr(self.__class__, 'PRIMARY_KEY', 'id')
+            
+            # Execute the query and get the last inserted ID
+            last_id = self._execute_in_transaction(
                 query,
                 tuple(data.values()),
                 lastrowid=True,
                 conn=conn
             )
+            
+            # Set the primary key attribute with the last inserted ID
+            setattr(self, pk_attr, last_id)
+            
+            # For backward compatibility, also set 'id' if the primary key is different
+            if pk_attr != 'id':
+                self.id = last_id
         except DatabaseError as e:
             raise DatabaseError(f"Error creating {self.__class__.__name__}: {str(e)}")
     
@@ -173,27 +206,50 @@ class BaseModel:
         Args:
             conn: Optional database connection for transaction support
         """
-        if not hasattr(self, 'id') or not self.id:
-            raise DatabaseError("Cannot update: missing ID")
-            
+        # Get the primary key attribute name
+        pk_attr = getattr(self.__class__, 'PRIMARY_KEY', 'id')
+        
+        # Get the primary key value
+        pk_value = getattr(self, pk_attr, None)
+        
+        if not pk_value:
+            raise DatabaseError(f"Cannot update: missing {pk_attr}")
+        
+        # Get all non-private attributes
         data = self._get_attributes()
         if not data:
             return  # Nothing to update
-            
-        set_clause = [f"{k} = %s" for k in data]
-        values = list(data.values())
+        
+        # Remove the primary key from the data to update
+        data.pop(pk_attr, None)
+        
+        # Remove the 'id' field if it exists and is different from the primary key
+        if pk_attr != 'id' and 'id' in data:
+            data.pop('id')
+        
+        # Don't update created_at on update
+        data.pop('created_at', None)
+        
+        # Add updated_at timestamp if the column exists in the table
+        if hasattr(self, 'updated_at'):
+            self.updated_at = datetime.utcnow()
+            data['updated_at'] = self.updated_at
+        
+        if not data:
+            return  # Nothing to update after filtering
+        
+        set_clause = ', '.join([f"{k} = %s" for k in data.keys()])
         
         query = f"""
             UPDATE {self.TABLE_NAME}
-            SET {', '.join(set_clause)}
-            WHERE id = %s
+            SET {set_clause}
+            WHERE {pk_attr} = %s
         """
         
         try:
             self._execute_in_transaction(
                 query,
-                tuple(values + [self.id]),
-                fetch=False,
+                tuple(data.values()) + (pk_value,),
                 conn=conn
             )
         except Exception as e:
@@ -206,19 +262,23 @@ class BaseModel:
             None
             
         Raises:
-            DatabaseError: If there's an error deleting the record or if ID is not set
+            DatabaseError: If there's an error deleting the record or if primary key is not set
         """
-        if not hasattr(self, 'id') or not self.id:
-            raise DatabaseError("Cannot delete: ID not set")
+        # Get the primary key attribute name and value
+        pk_attr = getattr(self.__class__, 'PRIMARY_KEY', 'id')
+        pk_value = getattr(self, pk_attr, None)
+        
+        if not pk_value:
+            raise DatabaseError(f"Cannot delete: missing {pk_attr}")
             
-        query = f"DELETE FROM {self.TABLE_NAME} WHERE id = %s"
+        query = f"""
+            DELETE FROM {self.TABLE_NAME}
+            WHERE {pk_attr} = %s
+        """
         
         try:
-            execute_query(
-                query,
-                (self.id,)
-            )
-        except Exception as e:
+            self._execute_in_transaction(query, (pk_value,))
+        except DatabaseError as e:
             raise DatabaseError(f"Error deleting {self.__class__.__name__}: {str(e)}")
             
         # Clear the ID to prevent accidental reuse

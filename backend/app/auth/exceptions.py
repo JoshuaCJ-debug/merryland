@@ -11,3 +11,7 @@ class UnauthorizedError(AuthError):
 class InvalidTokenError(AuthError):
     def __init__(self, message: str = "Invalid token", status_code: int = 401):
         super().__init__(message, status_code)
+
+class ForbiddenError(AuthError):
+    def __init__(self, message: str = "Forbidden", status_code: int = 403):
+        super().__init__(message, status_code)

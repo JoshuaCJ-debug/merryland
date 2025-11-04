@@ -17,9 +17,32 @@ class UserBaseSchema(BaseSchema):
     )
     role = fields.Str(
         required=True,
-        validate=validate.OneOf(["admin", "teacher", "student", "parent"],
-                              error="Role must be one of: admin, teacher, student, parent"),
+        validate=validate.OneOf(["admin", "teacher", "student", "headteacher"],
+                              error="Role must be one of: admin, teacher, student, headteacher"),
         metadata={"description": "User role"}
+    )
+    first_name = fields.Str(
+        required=True,
+        validate=validate.Length(min=1, max=100),
+        metadata={"description": "User's first name"}
+    )
+    last_name = fields.Str(
+        required=True,
+        validate=validate.Length(min=1, max=100),
+        metadata={"description": "User's last name"}
+    )
+    department = fields.Str(
+        required=False,
+        allow_none=True,
+        validate=validate.OneOf([
+            None, "mathematics", "science", "humanities", "languages", "arts", "all"
+        ], error="Invalid department"),
+        metadata={"description": "Department for teachers/headteachers"}
+    )
+    teacher_email = fields.Email(
+        required=False,
+        allow_none=True,
+        metadata={"description": "Teacher's email (for students)"}
     )
     related_id = fields.Int(
         required=False,
@@ -62,6 +85,12 @@ class UserCreateSchema(UserBaseSchema):
         load_only=True,
         metadata={"description": "Password (at least 8 characters long)"}
     )
+    
+    @validates('teacher_email')
+    def validate_teacher_email(self, value):
+        """Validate teacher_email is only provided for students."""
+        if value and self.context.get('role') != 'student':
+            raise ValidationError("Teacher email is only applicable for students")
 
 class UserUpdateSchema(BaseSchema):
     """Schema for updating an existing user."""

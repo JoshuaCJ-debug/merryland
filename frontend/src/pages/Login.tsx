@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import api from "../api";
 import { saveAuth } from "../auth";
 import { useNavigate } from "react-router-dom";
@@ -8,6 +8,12 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
+
+  // Clear form fields when component mounts
+  useEffect(() => {
+    setEmail("");
+    setPassword("");
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -43,6 +49,8 @@ export default function Login() {
             onChange={(e) => setEmail(e.target.value)}
             required
             type="email"
+            autoComplete="new-email"
+            autoFocus
           />
         </label>
         <label>
@@ -52,6 +60,7 @@ export default function Login() {
             onChange={(e) => setPassword(e.target.value)}
             required
             type="password"
+            autoComplete="new-password"
           />
         </label>
         <button type="submit">Sign in</button>
