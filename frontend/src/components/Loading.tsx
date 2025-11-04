@@ -9,7 +9,7 @@ const Loading = (): JSX.Element => (
       <path className="page" d="M16 12h16v40H16z" />
       <path className="page" d="M32 12h16v40H32z" />
     </svg>
-    <p>Loading your lessons...</p>
+    <p>.... Loading your classes ....</p>
   </div>
 );
 

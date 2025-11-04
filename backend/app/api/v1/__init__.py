@@ -12,7 +12,7 @@ from .students import api as students_ns
 from .teachers import api as teachers_ns
 from .classes import api as classes_ns
 from .subjects import api as subjects_ns
-from .exams import api as exams_ns
+from .results import api as results_ns
 from .attendance import api as attendance_ns
 from .teacher_subjects import api as teacher_subjects_ns
 from .health import api as health_ns
@@ -68,7 +68,7 @@ api.add_namespace(students_ns, path='/students')
 api.add_namespace(teachers_ns, path='/teachers')
 api.add_namespace(classes_ns, path='/classes')
 api.add_namespace(subjects_ns, path='/subjects')
-api.add_namespace(exams_ns, path='/exams')
+api.add_namespace(results_ns, path='/results')
 api.add_namespace(attendance_ns, path='/attendance')
 api.add_namespace(teacher_subjects_ns, path='/teacher-subjects')
 api.add_namespace(health_ns, path='/health')
