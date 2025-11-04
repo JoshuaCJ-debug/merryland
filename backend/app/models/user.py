@@ -9,16 +9,23 @@ class User(BaseModel):
     """Model representing a user account"""
     
     TABLE_NAME = 'users'
+    PRIMARY_KEY = 'user_id'  # Explicitly set the primary key field name
     
     def __init__(self, **kwargs):
+        # Map 'id' to 'user_id' if 'id' is provided but 'user_id' is not
+        if 'id' in kwargs and 'user_id' not in kwargs:
+            kwargs['user_id'] = kwargs.pop('id')
+            
         self.user_id = kwargs.get('user_id')
         self.username = kwargs.get('username')
         self.email = kwargs.get('email')
         self.first_name = kwargs.get('first_name')
         self.last_name = kwargs.get('last_name')
         self.password_hash = kwargs.get('password_hash')
-        self.role = kwargs.get('role')  # admin, teacher, student, parent
-        self.related_id = kwargs.get('related_id')  # ID from teachers, students, or parents table
+        self.role = kwargs.get('role')  # admin, teacher, student, headteacher
+        self.related_id = kwargs.get('related_id')  # ID from teachers, students, or headteachers table
+        self.department = kwargs.get('department')  # Department for teachers/headteachers
+        self.teacher_email = kwargs.get('teacher_email')  # Teacher's email for students
         self.last_login = kwargs.get('last_login')
         self.is_active = kwargs.get('is_active', True)
         self.reset_token = kwargs.get('reset_token')
@@ -28,6 +35,9 @@ class User(BaseModel):
         
         # Lazy-loaded relationships
         self._related_entity = None
+        
+        # For compatibility with BaseModel's id-based operations
+        self.id = self.user_id
     
     @property
     def password(self):
@@ -85,7 +95,9 @@ class User(BaseModel):
                 elif self.role == 'student':
                     from .student import Student
                     self._related_entity = Student.get_by_id(self.related_id)
-                # Add other role types as needed
+                elif self.role == 'headteacher':
+                    from .headteacher import Headteacher
+                    self._related_entity = Headteacher.get_by_id(self.related_id) if self.related_id else None
             except Exception as e:
                 raise DatabaseError(f"Error getting related entity: {str(e)}")
                 
@@ -94,9 +106,12 @@ class User(BaseModel):
     def to_dict(self, include_related: bool = False) -> Dict[str, Any]:
         """Convert the model to a dictionary"""
         result = {
+            'id': self.user_id,  # Include 'id' for API compatibility
             'user_id': self.user_id,
             'username': self.username,
             'email': self.email,
+            'first_name': self.first_name,
+            'last_name': self.last_name,
             'role': self.role,
             'is_active': self.is_active,
             'last_login': self.last_login.isoformat() if self.last_login else None,
@@ -138,15 +153,25 @@ class User(BaseModel):
             raise DatabaseError(f"Error getting user by email: {str(e)}")
     
     @classmethod
-    def authenticate(cls, username: str, password: str) -> Optional['User']:
-        """Authenticate a user"""
-        user = cls.get_by_username(username)
+    def authenticate(cls, email_or_username: str, password: str) -> Optional['User']:
+        """Authenticate a user by email or username"""
+        # First try to find by email
+        user = cls.get_by_email(email_or_username)
+        
+        # If not found by email, try by username
+        if not user:
+            user = cls.get_by_username(email_or_username)
+            
         if user and user.verify_password(password):
             # Update last login
-            user.last_login = datetime.utcnow()
-            user.save()
+            user.update_last_login()
             return user
         return None
+    
+    def update_last_login(self) -> None:
+        """Update the last login timestamp for the user"""
+        self.last_login = datetime.utcnow()
+        self.save()
     
     @classmethod
     def create_user(
