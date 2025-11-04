@@ -17,7 +17,7 @@ export default function NavBar() {
             <Link to="/teachers">Teachers</Link>
             <Link to="/classes">Classes</Link>
             <Link to="/subjects">Subjects</Link>
-            <Link to="/exams">Exams</Link>
+            <Link to="/results">Results</Link>
             <Link to="/attendance">Attendance</Link>
             <Link to="/teacher-subjects">Teacher Subjects</Link>
             <Link to="/health">Health</Link>
