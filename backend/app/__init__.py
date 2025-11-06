@@ -87,21 +87,20 @@ def create_app():
             'code': 'invalid_token'
         }), e.status_code
     
-    # Initialize database connection pool
-    from database import get_db_pool
+    # Test database connection using the proper database layer
+    from database import get_connection, get_database_type
     
-    # Test database connection within app context
     with app.app_context():
         try:
-            db_pool = get_db_pool()
-            conn = db_pool.get_connection()
-            if conn.is_connected():
-                app.logger.info("Successfully connected to the database")
+            # Test connection using the proper database layer function
+            with get_connection() as conn:
+                if conn:
+                    # Log database type and connection success
+                    db_type = get_database_type()
+                    app.logger.info(f"Database configured with {db_type.upper()}")
         except Exception as e:
+            # Log error but don't prevent app startup
             app.logger.error(f"Error connecting to database: {e}")
-        finally:
-            if 'conn' in locals() and conn.is_connected():
-                conn.close()
     
     # Health check endpoint
     @app.route('/health')
@@ -109,7 +108,8 @@ def create_app():
         return jsonify({
             'status': 'ok',
             'environment': app.config['ENV'],
-            'debug': app.config['DEBUG']
+            'debug': app.config['DEBUG'],
+            'database_type': get_database_type()
         })
     
     return app

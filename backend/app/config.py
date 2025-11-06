@@ -15,11 +15,17 @@ class Config:
     DEBUG = os.getenv('FLASK_DEBUG', 'False').lower() in ('true', '1', 't')
     
     # ======================
-    # Database Configurations
+    # Database Configuration Switch
+    # ======================
+    # Set DATABASE_TYPE to 'mysql' or 'postgres' to switch between databases
+    DATABASE_TYPE = os.getenv('DATABASE_TYPE', 'mysql').lower()
+    
+    # ======================
+    # MySQL Database Configurations (Keep existing)
     # ======================
     
-    # Production Database (Application User)
-    DB_CONFIG = {
+    # MySQL Production Database (Application User)
+    MYSQL_DB_CONFIG = {
         'host': os.getenv('DB_HOST', 'localhost'),
         'port': int(os.getenv('DB_PORT', '3306')),
         'user': os.getenv('DB_USER'),
@@ -27,8 +33,8 @@ class Config:
         'database': os.getenv('DB_NAME', 'school_management')
     }
     
-    # Root Database Access (For migrations/admin only)
-    DB_ROOT_CONFIG = {
+    # MySQL Root Database Access (For migrations/admin only)
+    MYSQL_DB_ROOT_CONFIG = {
         'host': os.getenv('DB_ROOT_HOST', os.getenv('DB_HOST', 'localhost')),
         'port': int(os.getenv('DB_ROOT_PORT', os.getenv('DB_PORT', '3306'))),
         'user': os.getenv('DB_ROOT_USER', 'root'),
@@ -36,14 +42,63 @@ class Config:
         'database': os.getenv('DB_NAME', 'school_management')
     }
     
-    # Test Database
-    TEST_DB_CONFIG = {
+    # MySQL Test Database
+    MYSQL_TEST_DB_CONFIG = {
         'host': os.getenv('TEST_DB_HOST', 'localhost'),
         'port': int(os.getenv('TEST_DB_PORT', '3306')),
         'user': os.getenv('TEST_DB_USER'),
         'password': os.getenv('TEST_DB_PASS'),
         'database': os.getenv('TEST_DB_NAME', 'test_school_system')
     }
+    
+    # ======================
+    # PostgreSQL/Supabase Database Configurations
+    # ======================
+    
+    # PostgreSQL Production Database (Application User)
+    POSTGRESQL_DB_CONFIG = {
+        'host': os.getenv('postgres_HOST'),
+        'port': int(os.getenv('postgres_PORT', '5432')),
+        'user': os.getenv('postgres_USER', 'postgres'),
+        'password': os.getenv('postgres_PASSWORD'),
+        'database': os.getenv('postgres_DATABASE', 'postgres'),
+        'sslmode': os.getenv('postgres_SSL_MODE', 'require'),
+        'conn_timeout': int(os.getenv('postgres_CONN_TIMEOUT', '60'))
+    }
+    
+    # PostgreSQL Root Database Access (For migrations/admin only)
+    # In Supabase, usually same as regular connection
+    POSTGRESQL_DB_ROOT_CONFIG = {
+        'host': os.getenv('postgres_HOST'),
+        'port': int(os.getenv('postgres_PORT', '5432')),
+        'user': os.getenv('postgres_USER', 'postgres'),
+        'password': os.getenv('postgres_PASSWORD'),
+        'database': os.getenv('postgres_DATABASE', 'postgres'),
+        'sslmode': os.getenv('postgres_SSL_MODE', 'require'),
+        'conn_timeout': int(os.getenv('postgres_CONN_TIMEOUT', '60'))
+    }
+    
+    # PostgreSQL Test Database
+    POSTGRESQL_TEST_DB_CONFIG = {
+        'host': os.getenv('TEST_DB_HOST', 'localhost'),
+        'port': int(os.getenv('TEST_DB_PORT', '5432')),
+        'user': os.getenv('TEST_DB_USER', 'postgres'),
+        'password': os.getenv('TEST_DB_PASS'),
+        'database': os.getenv('TEST_DB_NAME', 'test_school_system'),
+        'sslmode': 'disable',  # For local testing
+        'conn_timeout': 10
+    }
+    
+    def __init__(self):
+        # Initialize Flask-compatible database config attributes
+        if self.DATABASE_TYPE == 'postgres':
+            self.DB_CONFIG = self.POSTGRESQL_DB_CONFIG
+            self.DB_ROOT_CONFIG = self.POSTGRESQL_DB_ROOT_CONFIG
+            self.TEST_DB_CONFIG = self.POSTGRESQL_TEST_DB_CONFIG
+        else:
+            self.DB_CONFIG = self.MYSQL_DB_CONFIG
+            self.DB_ROOT_CONFIG = self.MYSQL_DB_ROOT_CONFIG
+            self.TEST_DB_CONFIG = self.MYSQL_TEST_DB_CONFIG
     
     # API settings
     API_PREFIX = '/api/v1'
@@ -88,7 +143,7 @@ class Config:
     
     # Email settings
     MAIL_SERVER = os.getenv('MAIL_SERVER', 'smtp.gmail.com')
-    MAIL_PORT = int(os.getenv('MAIL_PORT', 587))
+    MAIL_PORT = int(os.getenv('MAIL_PORT', '587'))
     MAIL_USE_TLS = os.getenv('MAIL_USE_TLS', 'True').lower() in ('true', '1', 't')
     MAIL_USE_SSL = os.getenv('MAIL_USE_SSL', 'False').lower() in ('true', '1', 't')
     MAIL_USERNAME = os.getenv('MAIL_USERNAME')
@@ -122,15 +177,32 @@ class Config:
     }
     
     # Pagination
-    ITEMS_PER_PAGE = int(os.getenv('ITEMS_PER_PAGE', 20))
+    ITEMS_PER_PAGE = int(os.getenv('ITEMS_PER_PAGE', '20'))
     
     # Cache
     CACHE_TYPE = os.getenv('CACHE_TYPE', 'simple')
-    CACHE_DEFAULT_TIMEOUT = int(os.getenv('CACHE_DEFAULT_TIMEOUT', 300))  # 5 minutes
+    CACHE_DEFAULT_TIMEOUT = int(os.getenv('CACHE_DEFAULT_TIMEOUT', '300'))  # 5 minutes
+    
+    # Database Type Info
+    @classmethod
+    def get_database_info(cls):
+        """Get information about the current database configuration"""
+        return {
+            'database_type': cls.DATABASE_TYPE,
+            'host': cls().DB_CONFIG.get('host'),
+            'port': cls().DB_CONFIG.get('port'),
+            'user': cls().DB_CONFIG.get('user'),
+            'database': cls().DB_CONFIG.get('database'),
+            'is_testing': hasattr(cls, 'TESTING') and cls.TESTING
+        }
     
     @classmethod
     def init_app(cls, app):
         """Initialize configuration for the app"""
+        # Log database configuration
+        db_info = cls.get_database_info()
+        app.logger.info(f"Database configuration: {db_info}")
+        
         # Ensure upload folder exists
         os.makedirs(cls.UPLOAD_FOLDER, exist_ok=True)
         
@@ -197,7 +269,7 @@ class Config:
         
         @app.after_request
         def log_response(response):
-            app.logger.info(f'Response: {request.method} {request.path} -> {response.status_code} {response.content_length} bytes')
+            app.logger.info(f'Request: {request.method} {request.path} -> {response.status_code} {response.content_length} bytes')
             return response
         
         # Store the listener on the app for cleanup
@@ -207,6 +279,7 @@ class Config:
         app.logger.info('School Management System startup')
         app.logger.info(f'Environment: {app.env}')
         app.logger.info(f'Debug mode: {app.debug}')
+        app.logger.info(f'Database: {db_info["database_type"].upper()}')
         
         # Ensure proper cleanup on app teardown
         @app.teardown_appcontext
@@ -221,12 +294,18 @@ class DevelopmentConfig(Config):
     DEBUG = True
     
     def __init__(self):
-        # In development, use the main DB config but with development defaults
-        self.DB_CONFIG.update({
-            'database': os.getenv('DB_NAME', 'school_management_dev')
-        })
-        # Update root config to match the development database
-        self.DB_ROOT_CONFIG['database'] = self.DB_CONFIG['database']
+        super().__init__()
+        # In development, update database name if needed
+        if self.DATABASE_TYPE == 'postgres':
+            self.POSTGRESQL_DB_CONFIG.update({
+                'database': os.getenv('DB_NAME', 'school_management_dev')
+            })
+        else:
+            self.MYSQL_DB_CONFIG.update({
+                'database': os.getenv('DB_NAME', 'school_management_dev')
+            })
+        # Re-initialize with updated config
+        self.__init__()
 
 
 class TestingConfig(Config):
@@ -239,14 +318,15 @@ class TestingConfig(Config):
     RATELIMIT_ENABLED = False
     
     def __init__(self):
+        super().__init__()
         # Use test database config for both regular and root access
         self.DB_CONFIG.update(self.TEST_DB_CONFIG)
         self.DB_ROOT_CONFIG.update({
-            'host': self.TEST_DB_CONFIG['host'],
-            'port': self.TEST_DB_CONFIG['port'],
-            'user': self.TEST_DB_CONFIG['user'],
-            'password': self.TEST_DB_CONFIG['password'],
-            'database': self.TEST_DB_CONFIG['database']
+            'host': self.TEST_DB_CONFIG.get('host', 'localhost'),
+            'port': self.TEST_DB_CONFIG.get('port', 5432 if self.DATABASE_TYPE == 'postgres' else 3306),
+            'user': self.TEST_DB_CONFIG.get('user'),
+            'password': self.TEST_DB_CONFIG.get('password'),
+            'database': self.TEST_DB_CONFIG.get('database')
         })
 
 
