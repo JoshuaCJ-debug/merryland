@@ -35,21 +35,21 @@ TEST_CONFIG = {
         'user': os.getenv('TEST_DB_USER', 'test_user'),
         'password': os.getenv('TEST_DB_PASS', 'test_password'),
         'database': os.getenv('TEST_DB_NAME', 'test_school_system'),
-        'port': int(os.getenv('TEST_DB_PORT', '3306'))
+        'port': int(os.getenv('TEST_DB_PORT', '5432'))
     },
     'DB_ROOT_CONFIG': {
         'host': os.getenv('TEST_DB_HOST', 'localhost'),
         'user': os.getenv('DB_ROOT_USER', 'root'),
         'password': os.getenv('DB_ROOT_PASS', 'root_password'),
         'database': os.getenv('TEST_DB_NAME', 'test_school_system'),
-        'port': int(os.getenv('TEST_DB_PORT', '3306'))
+        'port': int(os.getenv('TEST_DB_PORT', '5432'))
     },
     'TEST_DB_CONFIG': {
         'host': os.getenv('TEST_DB_HOST', 'localhost'),
         'user': os.getenv('TEST_DB_USER', 'test_user'),
         'password': os.getenv('TEST_DB_PASS', 'test_password'),
         'database': os.getenv('TEST_DB_NAME', 'test_school_system'),
-        'port': int(os.getenv('TEST_DB_PORT', '3306'))
+        'port': int(os.getenv('TEST_DB_PORT', '5432'))
     }
 }
 
