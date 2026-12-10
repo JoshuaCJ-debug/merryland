@@ -1,84 +1,92 @@
-# School Management System
+# Backend — School Management API
 
-System analysis and design implementation for our group classwork.
+Flask REST API for the school management system. See the [root README](../README.md)
+for the project overview and full setup.
 
 ## Contributors
+
 - Agaba Joshua
 - Cash Frank
 - Sam Gatabaazi
 
-## Development Setup
+## Prerequisites
 
-### Prerequisites
-- Python 3.8+
-- MySQL 8.0+
-- pip (Python package manager)
+- Python 3.11–3.13
+- PostgreSQL 14+ (default) or MySQL 8.0
+- pip
 
-### Installation
+## Setup
 
-1. Clone the repository:
-   ```bash
-   git clone <repository-url>
-   cd system_analysis
-   ```
+1. Create and activate a virtual environment:
 
-2. Create and activate a virtual environment:
    ```bash
    python -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
+   source venv/bin/activate        # Windows: venv\Scripts\activate
    ```
 
-3. Install dependencies:
+2. Install dependencies:
+
    ```bash
    pip install -r requirements.txt
    ```
 
-4. Set up environment variables:
-   - a single .env file is used for both development and testing
-   - the cnfig.py loads specific values from the comprehensive env file
-   - for example, the database configuration is loaded from the .env file by the config.py and passed to files that need it.
+3. Configure the environment:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   `.env.example` documents every variable the app reads. It defaults to
+   `DATABASE_TYPE=postgres`; set `DATABASE_TYPE=mysql` and fill in the `DB_*`
+   values to use MySQL instead.
+
+4. Create the schema and seed data:
+
+   ```bash
+   python init_db.py
+   ```
+
+5. Run the server:
+
+   ```bash
+   python run.py
+   ```
+
+   The API is served at `http://localhost:5000/api/v1` and Swagger UI at
+   `http://localhost:5000/api/v1/docs`.
+
+## Configuration
+
+`app/config.py` holds all settings and reads them from `.env`:
+
+- `DATABASE_TYPE` selects the `postgres_*` or `DB_*` block.
+- `SECRET_KEY` and `JWT_SECRET_KEY` must be changed for anything other than
+  local development.
+- `CORS_ORIGINS` is a comma-separated list of allowed origins.
+- `REDIS_URL` enables Redis-backed rate limiting; `memory://` keeps it
+  in-process.
+
 ## Testing
 
-### Setting Up Test Database
+```bash
+pytest
+```
 
-1. Make sure you have MySQL server running
+The database-free smoke tests run everywhere. Integration and service tests
+need a reachable test database; set `TEST_DB_*` in `.env` and they will run
+instead of being skipped.
 
-2. Run the test database setup script:
-   ```bash
-   python scripts/setup_test_db.py
-   ```
-   This will create a test database and user with appropriate permissions.
+```bash
+pytest -v
+pytest --cov=app tests/
+```
 
-### Running Tests
+## Development guidelines
 
-1. Run all tests:
-   ```bash
-   pytest
-   ```
-
-2. Run tests with coverage report:
-   ```bash
-   pytest --cov=app tests/
-   ```
-
-3. Run a specific test file:
-   ```bash
-   pytest tests/unit/test_authorization.py -v
-   ```
-
-### Test Database Management
-
-- The test database is automatically reset before each test run
-- Test database name: `test_school_system` (configurable in `.env.test`)
-- Test database user: `test_user` (configurable in `.env.test`)
-
-## Development Guidelines
-
-- Follow PEP 8 style guide
-- Write tests for new features
-- Use meaningful commit messages
-- Create feature branches for new work
+- Follow PEP 8.
+- Add tests with new features.
+- Use `fix:`, `feat:`, `chore:`-style commit prefixes.
 
 ## License
 
-[License Here]
+MIT — see [LICENSE](../LICENSE).
