@@ -18,7 +18,7 @@ class Config:
     # Database Configuration Switch
     # ======================
     # Set DATABASE_TYPE to 'mysql' or 'postgres' to switch between databases
-    DATABASE_TYPE = os.getenv('DATABASE_TYPE', 'mysql').lower()
+    DATABASE_TYPE = os.getenv('DATABASE_TYPE', 'postgres').lower()
     
     # ======================
     # MySQL Database Configurations (Keep existing)
@@ -57,24 +57,24 @@ class Config:
     
     # PostgreSQL Production Database (Application User)
     POSTGRESQL_DB_CONFIG = {
-        'host': os.getenv('postgres_HOST'),
+        'host': os.getenv('postgres_HOST', 'localhost'),
         'port': int(os.getenv('postgres_PORT', '5432')),
         'user': os.getenv('postgres_USER', 'postgres'),
         'password': os.getenv('postgres_PASSWORD'),
-        'database': os.getenv('postgres_DATABASE', 'postgres'),
-        'sslmode': os.getenv('postgres_SSL_MODE', 'require'),
+        'database': os.getenv('postgres_DATABASE', 'school_management'),
+        'sslmode': os.getenv('postgres_SSL_MODE', 'prefer'),
         'conn_timeout': int(os.getenv('postgres_CONN_TIMEOUT', '60'))
     }
     
     # PostgreSQL Root Database Access (For migrations/admin only)
     # In Supabase, usually same as regular connection
     POSTGRESQL_DB_ROOT_CONFIG = {
-        'host': os.getenv('postgres_HOST'),
+        'host': os.getenv('postgres_HOST', 'localhost'),
         'port': int(os.getenv('postgres_PORT', '5432')),
         'user': os.getenv('postgres_USER', 'postgres'),
         'password': os.getenv('postgres_PASSWORD'),
-        'database': os.getenv('postgres_DATABASE', 'postgres'),
-        'sslmode': os.getenv('postgres_SSL_MODE', 'require'),
+        'database': os.getenv('postgres_DATABASE', 'school_management'),
+        'sslmode': os.getenv('postgres_SSL_MODE', 'prefer'),
         'conn_timeout': int(os.getenv('postgres_CONN_TIMEOUT', '60'))
     }
     
