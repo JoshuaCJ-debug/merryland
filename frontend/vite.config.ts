@@ -47,13 +47,13 @@ export default defineConfig(({ mode }) => {
       port: 5173,
       host: '0.0.0.0',
       strictPort: true,
-      open: false, // Disable auto-open in browser since we're in Docker
+      open: false, // Do not hijack the browser when the dev server starts
       allowedHosts: [
         'cool-steel.gl.at.ply.gg',
         '.ngrok-free.app', // Allows all ngrok subdomains
       ],
       hmr: {
-        clientPort: 80, // Important for HMR to work in Docker
+        clientPort: 80, // HMR connects on the port the tunnel exposes, not Vite's
         overlay: false, // Disable error overlay to reduce HMR noise
       },
       proxy: {
