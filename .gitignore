@@ -24,7 +24,7 @@ env/
 venv/
 ENV/
 env.bak/
-*/.env.bak/
+*.env.bak
 venv.bak/
 pythonenv*
 
@@ -47,6 +47,7 @@ yarn-error.log*
 /build
 .next
 out
+stats.html
 
 # Debug logs
 npm-debug.log*
