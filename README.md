@@ -83,6 +83,13 @@ The integration and service tests need a running test database — copy
 `backend/.env.example` to `backend/.env` and fill in the `TEST_DB_*` values.
 Without one, those tests are skipped.
 
+A group of modules in `backend/tests` still target the data model from before
+results replaced exams and import symbols that no longer exist (`db`,
+`ExamType`, `AttendanceStatus`), so they fail during collection. `conftest.py`
+lists them in `collect_ignore_glob` with a TODO instead of deleting them. They
+are excluded from the run, not passing — rewriting them is outstanding work.
+The same is true of the skipped cases in `src/__tests__/Register.test.tsx`.
+
 ## Choosing a database
 
 PostgreSQL is the default. `backend/app/config.py` reads `DATABASE_TYPE` and
