@@ -40,7 +40,8 @@ frontend/
 
 ## Setup
 
-Prerequisites: Python 3.11–3.13, Node 18+, and a PostgreSQL 14+ server.
+Prerequisites: Python 3.11–3.13, Node 20.19+ (Vite 7), and a PostgreSQL 14+
+server.
 (The backend pins in `backend/requirements.txt` predate Python 3.14 and will not
 build there.)
 
