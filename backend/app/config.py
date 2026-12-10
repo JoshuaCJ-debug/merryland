@@ -133,7 +133,7 @@ class Config:
     JWT_BLACKLIST_TOKEN_CHECKS = ['access', 'refresh']
     
     # Rate limiting
-    RATELIMIT_DEFAULT = '200 per day;50 per hour;10 per minute'
+    RATELIMIT_DEFAULT = os.getenv('RATELIMIT_DEFAULT', '200 per day;50 per hour;10 per minute')
     RATELIMIT_STORAGE_URL = os.getenv('REDIS_URL', 'memory://')
     
     # File upload settings
