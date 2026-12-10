@@ -135,3 +135,8 @@ coverage/
 # System Files
 .DS_Store
 Thumbs.db
+
+# Chat transcripts and one-off repo-prep helpers
+freebuff-chat-*.md
+file-issues.sh
+file-issues.cmd
