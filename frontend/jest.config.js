@@ -2,10 +2,6 @@
 const config = {
   testEnvironment: 'jsdom',
   setupFilesAfterEnv: ['<rootDir>/src/setupTests.ts'],
-  moduleNameMapper: {
-    '^@/(.*)$': '<rootDir>/src/$1',
-    '^\\.(css|less|scss|sass)$': 'identity-obj-proxy',
-  },
   preset: 'ts-jest/presets/default-esm',
   transform: {
     '^.+\\.(ts|tsx)$': [
@@ -24,6 +20,10 @@ const config = {
   ],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/src/$1',
+    // Keep tests on Preact, matching the aliases in vite.config.ts.
+    '^react-dom/test-utils$': 'preact/test-utils',
+    '^react-dom$': 'preact/compat',
+    '^react$': 'preact/compat',
     '^\\.(css|less|scss|sass)$': 'identity-obj-proxy',
   },
 };
