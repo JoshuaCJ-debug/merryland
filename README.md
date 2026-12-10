@@ -45,6 +45,11 @@ server.
 (The backend pins in `backend/requirements.txt` predate Python 3.14 and will not
 build there.)
 
+The database server is yours to provide. Anything that speaks PostgreSQL works
+- a system service, or a cluster you create yourself on a spare port - as long
+as the `postgres_*` values in `backend/.env` point at it. Keeping that server
+running is outside this repository's job.
+
 ### Backend
 
 ```bash
