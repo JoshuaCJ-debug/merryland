@@ -54,7 +54,7 @@ source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 
 cp .env.example .env            # then edit the postgres_* values
-python init_db.py               # create tables and seed data
+python init_db.py               # create the database, tables and seed data
 python run.py                   # http://localhost:5000
 ```
 
