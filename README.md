@@ -1,73 +1,105 @@
 # School Management System
 
-This project uses a containerized Node.js environment for the frontend development, a containerized oracle database, and flask for backend.
+A school administration app: staff manage students, teachers, classes, levels,
+subjects, teacher-subject assignments, attendance and termly results. It is a
+Flask REST API with a Preact single-page frontend, backed by PostgreSQL.
 
-## Prerequisites for my MacOS/linux (adappt this for your windows machine)
+It started as a system analysis and design group coursework and has since been
+extended into a working application.
 
-- Docker for macos/linux
-- Python 3.8+ (for backend)
+## Stack
+
+| Layer    | What we use                                                        |
+| -------- | ------------------------------------------------------------------ |
+| Backend  | Flask, flask-restx (Swagger), flask-jwt-extended, psycopg2          |
+| Database | PostgreSQL 14+ (default), MySQL 8.0 (alternate, see below)          |
+| Frontend | Preact + TypeScript, Vite, MUI, axios, react-router-dom             |
+| Tests    | pytest (backend), Jest + @testing-library/preact (frontend)         |
+
+## Layout
+
+```
+backend/
+  app/
+    api/v1/        REST resources: auth, users, students, teachers, classes,
+                   levels, subjects, teacher_subjects, attendance, exams, results
+    models/        Data access objects, one module per table
+    schemas/       marshmallow request/response schemas
+    services/      Business logic used by the API resources
+    authorization/ Role checks and permission policies
+    config.py      Environment-driven config, including the database switch
+  database.py      Connection pooling and query helpers
+  init_db.py       Schema creation and seed data
+  tests/           pytest suite (unit + integration)
+frontend/
+  src/pages/       One component per screen (Students, Teachers, Attendance, ...)
+  src/components/  Shared navigation, loading and route guards
+  src/api.ts       Axios client, base URL from VITE_API_BASE_URL
+  src/auth.ts      Token storage and auth helpers
+```
 
 ## Setup
 
-### Frontend Development (using Docker for Node.js)
+Prerequisites: Python 3.11–3.13, Node 18+, and a PostgreSQL 14+ server.
+(The backend pins in `backend/requirements.txt` predate Python 3.14 and will not
+build there.)
 
-1. **Install Dependencies**:
-   ```bash
-   ./node-docker.sh npm install
-   ```
+### Backend
 
-2. **Run Development Server**:
-   ```bash
-   ./node-docker.sh npm run dev
-   ```
-   The frontend will be available at http://localhost:5173
+```bash
+cd backend
+python -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
+pip install -r requirements.txt
 
-3. **Other npm Commands**:
-   ```bash
-   # Run tests
-   ./node-docker.sh npm test
-   
-   # Build for production
-   ./node-docker.sh npm run build
-   
-   # Run any npm command
-   ./node-docker.sh npx some-package
-   ```
+cp .env.example .env            # then edit the postgres_* values
+python init_db.py               # create tables and seed data
+python run.py                   # http://localhost:5000
+```
 
-### Backend Development
+The API is served under `/api/v1` and its Swagger UI is at
+<http://localhost:5000/api/v1/docs>.
 
-1. **Set up Python Virtual Environment**:
-   ```bash
-   cd backend
-   python -m venv venv
-   Am using MacOS so i use source venv/bin/activate  # On Windows: venv\Scripts\activate
-   pip install -r requirements.txt
-   ```
+### Frontend
 
-2. **Run the Backend**:
-   ```bash
-   python run.py
-   ```
-   The API will be available at http://localhost:5000/api/v1/specific_end_point_here
+```bash
+cd frontend
+npm install
+npm run dev                     # http://localhost:5173
+```
 
-## Project Structure
+`frontend/.env` sets `VITE_API_BASE_URL` (defaults to
+`http://localhost:5000/api/v1`) and the dev server port.
 
-- `/frontend` - Frontend React application
-- `/backend` - Python Flask backend
-- `node-docker.sh` - Helper script to run Node.js commands in Docker
+## Tests
 
-## Development Workflow
+```bash
+cd backend && pytest            # database-free smoke tests
+cd frontend && npm test         # Jest
+```
 
-1. Start the backend server in one terminal:
-   ```bash
-   cd backend
-   python run.py
-   ```
+The integration and service tests need a running test database — copy
+`backend/.env.example` to `backend/.env` and fill in the `TEST_DB_*` values.
+Without one, those tests are skipped.
 
-2. In another terminal, start the frontend development server:
-   ```bash
-   ./node-docker.sh npm run dev
-   ```
+## Choosing a database
 
-3. Access the application at http://localhost:5173
-4. if you aready have node setup erfectly on your achine, you can skip the docker stuff. i used docker to circumvent depoendency hell on my MacBook.
+PostgreSQL is the default. `backend/app/config.py` reads `DATABASE_TYPE` and
+picks the matching connection settings:
+
+```env
+DATABASE_TYPE=postgres   # or mysql
+```
+
+With `postgres`, the `postgres_*` variables in `.env` are used; with `mysql`,
+the `DB_*` variables are used instead. Nothing else in the app changes.
+
+## Status
+
+Working: JWT login and registration, role-based access, CRUD for students,
+teachers, classes, levels, subjects and teacher-subject links, attendance
+recording (single and bulk), and result entry.
+
+Known gaps: the test suite is stale in places, tokens are kept in
+`localStorage` with no refresh flow, and error handling in the API modules is
+broad. These are tracked as issues in the repository.
