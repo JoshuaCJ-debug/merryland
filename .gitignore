@@ -126,6 +126,7 @@ coverage/
 
 # Production
 /backend/.env
+/backend/.env.test
 /backend/.windsurf/
 /backend/venv/
 /frontend/.windsurf/
